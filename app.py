@@ -236,6 +236,8 @@ def _pw_hash_from_db(key: str = "portal_pw_sha256") -> str:
 
 
 PW_HASH = _pw_hash_from_db() or _pw_hash(PASSWORD)
+# 處長挑戰開關：先看 Supabase island_settings 的 quiz_on（"1" 開／"0" 關），沒有設定才看 Secrets 的 QUIZ_ON
+QUIZ_FLAG = (_pw_hash_from_db("quiz_on") or str(st.secrets.get("QUIZ_ON", "1"))).strip()
 
 
 def pw_ok(pw: str) -> bool:
@@ -983,7 +985,7 @@ if qp.get("admin") == "1":
                 st.error(f"讀不到留言（{e}）。")
     with tab7:
         st.caption("處長巡島挑戰的成績。答對 10 分、答錯 3 分，一天找齊 5 位處長再加 10 分；每月 1 日起算、累計到月底。"
-                   "目前" + ("已對所有人開放（要暫停的話，在 Secrets 設 QUIZ_ON = \"0\"）。" if str(st.secrets.get("QUIZ_ON", "1")).strip() != "0"
+                   "目前" + ("已對所有人開放（要暫停請跟 Claude 說，改 island_settings 的 quiz_on）。" if QUIZ_FLAG != "0"
                             else "暫停中：只有網址加 ?quiz=1 的人看得到。")
                    + "分行填「固收」的固收科同仁不列入排名（島上和這裡都一樣）。")
         if not SB_SERVICE:
@@ -1066,8 +1068,8 @@ if not html.lstrip().lower().startswith("<!doctype"):
     html = ('<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
             '<style>body{margin:0;font:14px system-ui,sans-serif}</style></head><body>' + html + '</body></html>')
-# 處長巡島挑戰（處長隨堂考）：2026/11/9 起對所有人開放。要暫停的話，在 Secrets 設 QUIZ_ON = "0"
-QUIZ_ON = str(st.secrets.get("QUIZ_ON", "1")).strip() != "0" or qp.get("quiz") == "1"
+# 處長巡島挑戰（處長隨堂考）：開關存在 Supabase island_settings 的 quiz_on；網址加 ?quiz=1 可自己預覽
+QUIZ_ON = QUIZ_FLAG != "0" or qp.get("quiz") == "1"
 cfg = {"url": SB_URL, "key": SB_KEY, "app": APP_URL, "k": TOKEN, "quiz": QUIZ_ON,
        "event": qp.get("event") == "1"}  # 聚餐活動：網址加 ?event=1 才會出現找 Winnie & Jerry
 posters = load_posters()
