@@ -1074,7 +1074,7 @@ cfg = {"url": SB_URL, "key": SB_KEY, "app": APP_URL, "k": TOKEN, "quiz": QUIZ_ON
        "event": qp.get("event") == "1"}  # 聚餐活動：網址加 ?event=1 才會出現找 Winnie & Jerry
 posters = load_posters()
 days = recent_focus()
-focus = {"days": [{"d": x["d"], "title": x.get("title", "")} for x in days], "latest": None}
+focus = {"days": [{"d": x["d"], "title": x.get("title", ""), "text": x.get("text", "")[:3000]} for x in days], "latest": None}  # text 給島上關鍵字搜尋用
 if days:
     L = days[0]
     focus["latest"] = {"d": L["d"], "title": L.get("title", ""), "text": L.get("text", ""),
@@ -1085,7 +1085,7 @@ videos = video_ids()
 earn = [{k: x.get(k, "") for k in ("id", "issuer", "q", "title", "text")} for x in load_json("earnings/index.json", [])]
 issuers = {k: {"text": v.get("text", ""), "pages": v.get("pages", [])} for k, v in load_index("issuers").items()}
 vlist = load_json("views/index.json", [])
-views = {"list": [{k: x.get(k, "") for k in ("id", "d", "title")} for x in vlist], "latest": None}
+views = {"list": [{"id": x.get("id", ""), "d": x.get("d", ""), "title": x.get("title", ""), "text": x.get("text", "")[:3000]} for x in vlist], "latest": None}
 if vlist:
     V = vlist[0]
     views["latest"] = {"id": V["id"], "d": V["d"], "title": V.get("title", ""), "text": V.get("text", ""),
