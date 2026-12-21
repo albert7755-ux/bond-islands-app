@@ -454,7 +454,7 @@ if qp.get("admin") == "1":
     def save_json(path, obj, msg):
         gh_put(path, json.dumps(obj, ensure_ascii=False, indent=1).encode("utf-8"), msg)
 
-    tab11, tab1, tab10, tab6, tab8, tab2, tab9, tab3, tab4, tab5, tab7 = st.tabs(["🎯 聚餐活動", "📰 債市每日聚焦", "🧭 固收觀點", "🏆 成交分享", "💬 留言板", "🏢 發行機構簡介", "📑 財報解讀", "🔥 熱銷前十大", "📣 全島廣播", "📊 統計", "🏅 處長挑戰"])
+    tab12, tab11, tab1, tab10, tab6, tab8, tab2, tab9, tab3, tab4, tab5, tab7 = st.tabs(["🎄 聖誕抽獎", "🎯 聚餐活動", "📰 債市每日聚焦", "🧭 固收觀點", "🏆 成交分享", "💬 留言板", "🏢 發行機構簡介", "📑 財報解讀", "🔥 熱銷前十大", "📣 全島廣播", "📊 統計", "🏅 處長挑戰"])
     SB_SERVICE = str(st.secrets.get("SUPABASE_SERVICE_KEY", "")).strip()
     SBH = {"apikey": SB_SERVICE, "Authorization": f"Bearer {SB_SERVICE}", "Content-Type": "application/json"}
 
@@ -467,6 +467,69 @@ if qp.get("admin") == "1":
         if r.status_code != 200:
             raise RuntimeError(f"{r.status_code} {r.text[:160]}")
         return r.json()
+    with tab12:
+        st.caption("聖誕倒數月曆：12/22～12/24 17:00 每天答對一題拿一張抽獎券（12/21 試玩券不列入）。"
+                   "抽獎時一張券一個機會、同一人最多中一份；固收科（分行填「固收」）不列入。")
+        if not SB_SERVICE:
+            need_service()
+        else:
+            try:
+                xr = sb_get("xmas_ticket?select=day,name,br,created_at&order=created_at.asc&limit=20000")
+            except Exception as e:
+                xr = []
+                st.error(f"讀不到抽獎券（xmas_ticket）：{e}")
+            cut = dt.datetime(2026, 12, 24, 17, 0, tzinfo=TZ)
+            def _ok(x):
+                t = dt.datetime.fromisoformat(x["created_at"].replace("Z", "+00:00"))
+                return x["day"] >= "2026-12-22" and t < cut and (x.get("br") or "") != "固收" and x["name"] != "阿堡"
+            formal = [x for x in xr if _ok(x)]
+            test_n = sum(1 for x in xr if x["day"] == "2026-12-21")
+            per = {}
+            for x in formal:
+                per[(x["name"], x.get("br") or "")] = per.get((x["name"], x.get("br") or ""), 0) + 1
+            c1, c2, c3 = st.columns(3)
+            c1.metric("正式抽獎券", len(formal))
+            c2.metric("參加人數", len(per))
+            c3.metric("12/21 試玩券", test_n)
+            by_day = {}
+            for x in formal:
+                by_day[x["day"]] = by_day.get(x["day"], 0) + 1
+            if by_day:
+                st.caption("　".join(f"{d[5:].replace('-', '/')}：{n} 張" for d, n in sorted(by_day.items())))
+            try:
+                wins = sb_get("xmas_winner?select=rank,name,br,drawn_at&order=rank.asc")
+            except Exception:
+                wins = []
+            st.markdown("**🎅 抽獎**（Krispy Kreme 聖誕歡聚甜甜圈禮盒 6 入）")
+            if dt.datetime.now(TZ) < cut:
+                st.info("12/24 下午 5 點後才能正式抽獎；之前可以先看名單。")
+            k = st.number_input("抽幾名", 1, 50, 5)
+            if wins:
+                st.success("已經抽過了，得獎名單已公布在島上的聖誕月曆：")
+                st.dataframe([{"名次": w["rank"], "姓名": w["name"], "分行": w["br"]} for w in wins], hide_index=True, use_container_width=True)
+            redo = st.checkbox("重抽（會覆蓋上面的名單）") if wins else True
+            if st.button("🎁 開始抽獎", type="primary", disabled=(dt.datetime.now(TZ) < cut) or not redo or not per):
+                import random
+                pool = [kk for kk, n in per.items() for _ in range(n)]
+                picked = []
+                rng = random.SystemRandom()
+                while pool and len(picked) < int(k):
+                    w = rng.choice(pool)
+                    picked.append(w)
+                    pool = [x for x in pool if x != w]
+                requests.delete(f"{SB_URL}/rest/v1/xmas_winner?rank=gte.0", headers=SBH, timeout=20)
+                r = requests.post(f"{SB_URL}/rest/v1/xmas_winner", headers=SBH, timeout=20,
+                                  json=[{"rank": i + 1, "name": n, "br": b} for i, (n, b) in enumerate(picked)])
+                if r.status_code in (200, 201, 204):
+                    st.balloons()
+                    st.success("抽好了！島上的聖誕月曆最後一格會顯示得獎名單。")
+                    st.rerun()
+                else:
+                    st.error(f"寫入得獎名單失敗：{r.status_code} {r.text[:160]}")
+            if per:
+                st.markdown("**抽獎券名單**")
+                st.dataframe(sorted([{"姓名": n, "分行": b, "張數": c} for (n, b), c in per.items()], key=lambda r: -r["張數"]),
+                             hide_index=True, use_container_width=True)
     with tab11:
         st.caption("尋找 Winnie 執副 & Jerry 副總。理專用活動網址（群島網址後面加 ?event=1）上島；"
                    "按「開始」前兩位長官不會出現，按下後每回合自動換藏身處，最後一回合結束就自動收工。")
