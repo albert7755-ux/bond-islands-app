@@ -468,7 +468,7 @@ if qp.get("admin") == "1":
             raise RuntimeError(f"{r.status_code} {r.text[:160]}")
         return r.json()
     with tab12:
-        st.caption("聖誕倒數月曆：12/22～12/24 17:00 每天答對一題拿一張抽獎券（12/21 試玩券不列入）。"
+        st.caption("聖誕倒數月曆：12/22～12/24 17:00 每天答對一題拿一張抽獎券，14:00、16:00 雪橇空投撿到禮物各再加一張（12/21 試玩券不列入）。"
                    "抽獎時一張券一個機會、同一人最多中一份；固收科（分行填「固收」）不列入。")
         if not SB_SERVICE:
             need_service()
@@ -503,7 +503,7 @@ if qp.get("admin") == "1":
             st.markdown("**🎅 抽獎**（Krispy Kreme 聖誕歡聚甜甜圈禮盒 6 入）")
             if dt.datetime.now(TZ) < cut:
                 st.info("12/24 下午 5 點後才能正式抽獎；之前可以先看名單。")
-            k = st.number_input("抽幾名", 1, 50, 5)
+            k = st.number_input("抽幾名", 1, 50, 3)
             if wins:
                 st.success("已經抽過了，得獎名單已公布在島上的聖誕月曆：")
                 st.dataframe([{"名次": w["rank"], "姓名": w["name"], "分行": w["br"]} for w in wins], hide_index=True, use_container_width=True)
