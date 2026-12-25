@@ -454,7 +454,7 @@ if qp.get("admin") == "1":
     def save_json(path, obj, msg):
         gh_put(path, json.dumps(obj, ensure_ascii=False, indent=1).encode("utf-8"), msg)
 
-    tab13, tab12, tab11, tab1, tab10, tab6, tab8, tab2, tab9, tab3, tab4, tab5, tab7 = st.tabs(["📤 報價上傳", "🎄 聖誕抽獎", "🎯 聚餐活動", "📰 債市每日聚焦", "🧭 固收觀點", "🏆 成交分享", "💬 留言板", "🏢 發行機構簡介", "📑 財報解讀", "🔥 熱銷前十大", "📣 全島廣播", "📊 統計", "🏅 處長挑戰"])
+    tab13, tab1, tab8, tab4, tab5, tab12, tab11, tab10, tab6, tab2, tab9, tab3, tab7 = st.tabs(["📤 報價上傳", "📰 債市每日聚焦", "💬 留言板", "📣 全島廣播", "📊 統計", "🎄 聖誕抽獎", "🎯 聚餐活動", "🧭 固收觀點", "🏆 成交分享", "🏢 發行機構簡介", "📑 財報解讀", "🔥 熱銷前十大", "🏅 處長挑戰"])
     SB_SERVICE = str(st.secrets.get("SUPABASE_SERVICE_KEY", "")).strip()
     SBH = {"apikey": SB_SERVICE, "Authorization": f"Bearer {SB_SERVICE}", "Content-Type": "application/json"}
 
