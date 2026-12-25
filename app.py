@@ -454,7 +454,7 @@ if qp.get("admin") == "1":
     def save_json(path, obj, msg):
         gh_put(path, json.dumps(obj, ensure_ascii=False, indent=1).encode("utf-8"), msg)
 
-    tab12, tab11, tab1, tab10, tab6, tab8, tab2, tab9, tab3, tab4, tab5, tab7 = st.tabs(["🎄 聖誕抽獎", "🎯 聚餐活動", "📰 債市每日聚焦", "🧭 固收觀點", "🏆 成交分享", "💬 留言板", "🏢 發行機構簡介", "📑 財報解讀", "🔥 熱銷前十大", "📣 全島廣播", "📊 統計", "🏅 處長挑戰"])
+    tab13, tab12, tab11, tab1, tab10, tab6, tab8, tab2, tab9, tab3, tab4, tab5, tab7 = st.tabs(["📤 報價上傳", "🎄 聖誕抽獎", "🎯 聚餐活動", "📰 債市每日聚焦", "🧭 固收觀點", "🏆 成交分享", "💬 留言板", "🏢 發行機構簡介", "📑 財報解讀", "🔥 熱銷前十大", "📣 全島廣播", "📊 統計", "🏅 處長挑戰"])
     SB_SERVICE = str(st.secrets.get("SUPABASE_SERVICE_KEY", "")).strip()
     SBH = {"apikey": SB_SERVICE, "Authorization": f"Bearer {SB_SERVICE}", "Content-Type": "application/json"}
 
@@ -467,6 +467,48 @@ if qp.get("admin") == "1":
         if r.status_code != 200:
             raise RuntimeError(f"{r.status_code} {r.text[:160]}")
         return r.json()
+    with tab13:
+        st.caption("上傳海外債報價檔（.xlsx），系統會轉交給龍蝦處理：龍蝦的配息雷達、信評比對、報價異動照常推播到 LINE，"
+                   "知識島的價格、YTM、LTV 也會一起更新。跟原本 bond-upload 網頁的效果一樣。")
+        _tok = str(st.secrets.get("BOND_UPLOAD_TOKEN", "") or "")
+        _url = str(st.secrets.get("BOND_UPLOAD_URL", "") or "https://eln-bot.onrender.com/bond-upload")
+        if not _tok:
+            st.warning("還沒設定報價上傳密碼：請到 Streamlit 的 Settings → Secrets 加一行 "
+                       "BOND_UPLOAD_TOKEN = \"（Render 上 eln-bot 的 BOND_UPLOAD_TOKEN）\"，存檔後重新整理。")
+        _f = st.file_uploader("選擇報價檔", type=["xlsx", "xlsm"], key="bond_up_file")
+        if st.button("📤 上傳報價檔", type="primary", disabled=(not _tok) or (_f is None), key="bond_up_btn"):
+            _mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            _r = None
+            _err = ""
+            with st.spinner("上傳中⋯⋯龍蝦如果在睡覺，第一次可能要等 30 秒～1 分鐘"):
+                for _try in range(2):
+                    try:
+                        _r = requests.post(_url, data={"token": _tok},
+                                           files={"file": (_f.name, _f.getvalue(), _mime)}, timeout=180)
+                        if _r.status_code < 500:
+                            break
+                        _err = f"龍蝦回應 {_r.status_code}"
+                    except Exception as _e:
+                        _err = str(_e)[:160]
+                        _r = None
+            if _r is None:
+                st.error(f"上傳失敗：{_err}。可以稍等一下再按一次，或改用原本的 bond-upload 網頁。")
+            else:
+                _m = re.search(r'<div class="msg (ok|err)">(.*?)</div>', _r.text, re.S)
+                if not _m:
+                    st.error(f"龍蝦沒有回傳結果（HTTP {_r.status_code}），請改用原本的 bond-upload 網頁確認。")
+                else:
+                    _txt = re.sub(r"<[^>]+>", "", _m.group(2).replace("<br>", "\n")).strip()
+                    if _m.group(1) == "ok":
+                        st.success(_txt)
+                        try:
+                            st.cache_data.clear()
+                        except Exception:
+                            pass
+                        st.caption("知識島的價格大約 1～5 分鐘內更新；LINE 推播會陸續收到。")
+                    else:
+                        st.error(_txt)
+
     with tab12:
         st.caption("聖誕尋寶：12/22～12/24 17:00 每天 6 個禮物，答對一題一張抽獎券；14:00、16:00 雪橇空投撿到禮物各再加一張（12/21 試玩券不列入）。"
                    "抽獎時一張券一個機會、同一人最多中一份；固收科（分行填「固收」）不列入。")
